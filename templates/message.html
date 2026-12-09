@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block body_class %}message-page{% endblock %}
+{% block content %}
+<main class="login-shell">
+    <section class="login-card message-card">
+        <div class="brand-mark">52<span>pi</span></div>
+        <h1>{{ message }}</h1>
+        <p class="muted">如果你认为链接有误，请联系本次活动的主持人。</p>
+        <a class="primary-button button-link" href="{{ url_for('board') }}">返回活动页面</a>
+    </section>
+</main>
+{% endblock %}

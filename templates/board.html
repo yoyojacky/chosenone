@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}组队实况 · {{ app_name }}{% endblock %}
+{% block body_class %}board-page{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='board.js') }}" defer></script>{% endblock %}
+{% block content %}
+<main class="board-shell" id="board" data-api-url="{{ url_for('board_api') }}">
+    <header class="board-header">
+        <div class="board-brand">
+            <div class="brand-mark">52<span>pi</span></div>
+            <div><p class="eyebrow">ANNUAL CELEBRATION</p><h1>年会活动组队实况</h1></div>
+        </div>
+        <div class="board-progress-block">
+            <span class="live-status" id="live-status"><i></i>正在连接</span>
+            <strong id="progress-number">0<span>/25</span></strong>
+            <small>已抽签人数</small>
+        </div>
+    </header>
+    <div class="progress-track"><span id="progress-bar"></span></div>
+    <section class="groups-grid" id="groups-grid" aria-live="polite">
+        <div class="board-loading">正在读取活动状态…</div>
+    </section>
+    <footer class="board-footer">
+        <div><span class="secure-badge">SHA-256</span><span>活动承诺值</span><code id="commitment">等待活动创建</code></div>
+        <a id="audit-link" class="audit-link" hidden>查看审计材料</a>
+    </footer>
+    <noscript><p class="noscript-note">投屏实况需要启用 JavaScript；个人抽签页面不依赖 JavaScript。</p></noscript>
+</main>
+{% endblock %}

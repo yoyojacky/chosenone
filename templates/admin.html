@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}活动管理 · {{ app_name }}{% endblock %}
+{% block body_class %}admin-page{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='admin.js') }}" defer></script>{% endblock %}
+{% block content %}
+<header class="admin-topbar">
+    <a class="admin-brand" href="{{ url_for('admin') }}"><span class="brand-mark">52<span>pi</span></span><span>年会活动管理</span></a>
+    <nav><a href="{{ url_for('board') }}" target="_blank" rel="noopener">打开投屏</a><form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link-button" type="submit">退出</button></form></nav>
+</header>
+<main class="admin-shell">
+    <div class="admin-heading"><div><p class="eyebrow">EVENT DASHBOARD</p><h1>{{ app_name }}</h1></div><span class="fair-badge">安全随机 · 结果锁定</span></div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}<div class="flash {{ category }}" role="status">{{ message }}</div>{% endfor %}
+    {% endwith %}
+
+    {% if not event %}
+    <section class="admin-card setup-card">
+        <div class="section-heading"><span class="section-number">01</span><div><h2>创建年会抽签活动</h2><p>25 人、5 组、每组 5 人，所有人共用一个链接。创建后立即开放抽签。</p></div></div>
+        <form method="post" action="{{ url_for('create_event') }}" class="setup-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-grid">
+                <div class="field-block names-field"><label for="names">25 人名单 <small>每行一人，空行会被忽略</small></label><textarea id="names" name="names" rows="15" required>{{ default_names }}</textarea><p class="field-help">如有重名，请添加部门或编号以便区分。</p></div>
+                <div class="setup-options">
+                    <div class="field-block"><label>五个组名 <small>随机每组 5 人</small></label><div class="group-name-fields">{% for number in range(1, 6) %}<div><span>0{{ number }}</span><input name="group_name_{{ number }}" value="第{{ ['一','二','三','四','五'][number-1] }}组" maxlength="20" required></div>{% endfor %}</div></div>
+                    <div class="field-block"><label for="base_url">分发链接地址 <small>同事手机实际访问的地址</small></label><input type="url" id="base_url" name="base_url" value="{{ default_base_url }}" required><p class="field-help">局域网使用时通常保留当前地址，不要填写 localhost。</p></div>
+                    <div class="rules-box"><h3>本次活动规则</h3><ul><li><b>25</b> 位参与者，所有人共用一个公共链接</li><li><b>5 + 5 + 5 + 5 + 5</b> 人，签位安全随机洗牌</li><li>选择本人姓名并点击后，才生成并锁定分组结果</li></ul></div>
+                    <button type="submit" class="primary-button">创建活动并生成公共链接</button>
+                </div>
+            </div>
+        </form>
+    </section>
+    {% else %}
+    {% set status_names = {'open': '抽签进行中', 'paused': '已暂停', 'completed': '全部完成'} %}
+    <section class="admin-card event-overview">
+        <div class="event-title"><div><span class="event-status status-{{ event.status }}">{{ status_names[event.status] }}</span><h2>{{ event.name }}</h2><p>创建于 {{ event.created_at|display_time }} · 分组人数 {{ event.group_sizes|join(' + ') }}</p></div><div class="admin-progress"><strong>{{ drawn_count }}<span>/25</span></strong><small>已抽签</small></div></div>
+        <div class="link-controls shared-link-controls"><input class="link-field" value="{{ shared_link }}" readonly aria-label="公共抽签链接"><button type="button" class="copy-button">复制公共链接</button></div>
+        <div class="admin-actions">
+            {% if event.status != 'completed' %}<form method="post" action="{{ url_for('toggle_event') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="secondary-button">{{ '暂停抽签' if event.status == 'open' else '恢复抽签' }}</button></form>{% endif %}
+            <a class="secondary-button" href="{{ url_for('export_links', event_id=event.id) }}">导出公共链接</a>
+            <a class="secondary-button" href="{{ url_for('export_results', event_id=event.id) }}">导出当前结果</a>
+            {% if event.status == 'completed' %}<a class="secondary-button" href="{{ url_for('export_audit', event_id=event.id) }}">导出审计材料</a>{% endif %}
+        </div>
+        <div class="commitment-box"><span>SHA-256 活动承诺值</span><code>{{ event.commitment }}</code><p>可在活动开始前公开此值。全部完成后公开审计材料，即可验证完整随机清单未被替换。</p></div>
+    </section>
+
+    <section class="admin-card participants-card">
+        <div class="section-heading"><span class="section-number">02</span><div><h2>名单与抽签状态</h2><p>所有同事使用上方公共链接；姓名只会在本人点击抽签后与组别绑定。</p></div></div>
+        <div class="participant-list">
+            {% for participant in participants %}
+            <article class="participant-row">
+                <span class="participant-index">{{ '%02d'|format(participant.position) }}</span>
+                <div class="participant-info"><strong>{{ participant.name }}</strong><span>{{ '已抽签' if participant.drawn_at else '未抽签' }}</span></div>
+                <div class="participant-info"><span>{% if participant.drawn_at %}<b class="drawn-label">{{ event.group_names[participant.group_number - 1] }}</b> · {{ participant.drawn_at|display_time }}{% else %}组别和抽签时间为空{% endif %}</span></div>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+
+    <details class="danger-zone">
+        <summary>危险操作：重置活动</summary>
+        <div><p>重置会永久删除本次活动、全部分组结果和审计记录，且无法撤销。请先导出需要保留的结果。</p><form method="post" action="{{ url_for('reset_events') }}" class="reset-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="confirmation">输入大写 RESET 确认</label><input id="confirmation" name="confirmation" autocomplete="off" required><button type="submit" class="danger-button">永久删除并创建新活动</button></form></div>
+    </details>
+    {% endif %}
+</main>
+{% endblock %}

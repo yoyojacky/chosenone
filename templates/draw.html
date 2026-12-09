@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}我的抽签 · {{ app_name }}{% endblock %}
+{% block body_class %}draw-page{% if just_drawn %} has-drawn{% endif %}{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='draw.js') }}" defer></script>{% endblock %}
+{% block content %}
+<main class="draw-shell">
+    <header class="brand-block">
+        <div class="brand-mark">52<span>pi</span></div>
+        <p class="eyebrow">ANNUAL CELEBRATION · 2026</p>
+        <h1>年会活动组队抽签机</h1>
+        <div class="gold-rule"><span></span></div>
+    </header>
+
+    {% if participant %}
+    <section class="result-card group-{{ participant.group_number }}" data-group="{{ participant.group_number }}">
+        <p class="result-kicker">{{ participant.name }}，你的队伍已就位</p>
+        <div class="result-medallion">
+            <span class="result-small">你抽到了</span>
+            <strong>{{ event.group_names[participant.group_number - 1] }}</strong>
+            <span class="result-english">TEAM 0{{ participant.group_number }}</span>
+        </div>
+        <p class="result-message">新的伙伴，新的精彩。年会见！</p>
+        <dl class="result-meta">
+            <div><dt>抽签状态</dt><dd><span class="status-dot"></span>结果已锁定</dd></div>
+            <div><dt>抽签时间</dt><dd>{{ participant.drawn_at|display_time }}</dd></div>
+        </dl>
+        <p class="repeat-note">结果已锁定，刷新或重复提交都不会改变。</p>
+        <form method="post" action="{{ url_for('clear_draw') }}" class="draw-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="secondary-button">为下一位抽签</button>
+        </form>
+    </section>
+    {% if just_drawn %}
+    <div class="confetti" aria-hidden="true">
+        {% for index in range(18) %}<i></i>{% endfor %}
+    </div>
+    {% endif %}
+    {% elif not event %}
+    <section class="draw-card">
+        <div class="ticket-icon" aria-hidden="true"><span>52</span><b>pi</b></div>
+        <h2>年会组队，即将开启</h2>
+        <p class="draw-description">主持人创建活动后，即可在这里选择姓名并抽签。</p>
+    </section>
+    {% else %}
+    <section class="draw-card">
+        <div class="ticket-icon" aria-hidden="true"><span>52</span><b>pi</b></div>
+        <p class="draw-welcome">25 位伙伴 · 5 支队伍 · 每队 5 人</p>
+        <h2>准备好遇见你的队友了吗？</h2>
+        <p class="draw-description">请选择本人姓名，再开启抽签。<br>结果只在点击后生成并锁定。</p>
+        {% if error %}<div class="inline-alert" role="alert">{{ error }}</div>{% endif %}
+        {% if event.status == 'open' %}
+        <form method="post" class="draw-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="field-block">
+                <label for="participant_id">你的姓名</label>
+                <select id="participant_id" name="participant_id" required>
+                    <option value="">请选择本人姓名</option>
+                    {% for option in participants %}
+                    <option value="{{ option.id }}"{% if option.drawn_at %} disabled{% endif %}>{{ option.name }}{% if option.drawn_at %}（已抽签）{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="primary-button draw-button">
+                <span>开启我的抽签</span><b aria-hidden="true">→</b>
+            </button>
+        </form>
+        {% elif event.status == 'paused' %}
+        <div class="paused-panel">主持人暂时暂停了抽签，请稍后再试。</div>
+        {% else %}
+        <div class="paused-panel">本次抽签已全部完成。</div>
+        {% endif %}
+        <p class="draw-assurance"><span>✓</span> 安全随机洗牌，一人一次，不可更换</p>
+    </section>
+    {% endif %}
+
+    <footer class="draw-footer">
+        <span>SECURE RANDOM</span><i></i><span>FAIR DRAW</span><i></i><span>52PI</span>
+    </footer>
+</main>
+{% endblock %}
